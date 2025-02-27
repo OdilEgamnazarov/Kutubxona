@@ -5,4 +5,13 @@ api_platform:
         stateless: true
         cache_headers:
             vary: ['Content-Type', 'Authorization', 'Origin']
+    formats:
+        jsonld: ['application/ld+json']
+        json: ['application/json']
+        html: ['text/html'] # boshqa kerakli formatlar
+    swagger:
+        api_keys:
+            JWT:
+                name: Authorization
+                type: header
     use_symfony_listeners: true

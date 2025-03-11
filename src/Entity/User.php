@@ -11,6 +11,7 @@ use ApiPlatform\Metadata\Put;
 use App\Component\User\FullNameDto;
 use App\Controller\UserCreateAction;
 use App\Controller\UserFullNameAction;
+use App\Controller\UserGetMaxAgeAction;
 use App\Repository\UserRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -22,7 +23,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
     operations: [
         new GetCollection(),
         new Post(
-            uriTemplate: 'users/my',
+            uriTemplate: 'users/create',
             controller: UserCreateAction::class,
             name: 'createUser'
         ),
@@ -34,7 +35,13 @@ use Symfony\Component\Serializer\Attribute\Groups;
         ),
         new Post(
             uriTemplate: 'users/auth',
-            name: 'authUser'
+            denormalizationContext: ['groups' => ['user:auth']],
+            name: 'auth',
+        ),
+        new GetCollection(
+            uriTemplate: 'users/max-age',
+            controller: UserGetMaxAgeAction::class,
+            name: 'maxAge'
         ),
         new Get(),
         new Put(),
@@ -52,12 +59,16 @@ class User implements PasswordAuthenticatedUserInterface, UserInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['user:read', 'user:write'])]
+    #[Groups(['user:read', 'user:write', 'user:auth'])]
     private ?string $email = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['user:write'])]
+    #[Groups(['user:write', 'user:auth'])]
     private ?string $password = null;
+
+    #[ORM\Column(nullable: true)]
+    #[Groups(['user:read', 'user:write'])]
+    private ?int $age = null;
 
     public function getId(): ?int
     {
@@ -100,5 +111,17 @@ class User implements PasswordAuthenticatedUserInterface, UserInterface
     public function getUserIdentifier(): string
     {
         return $this->getEmail();
+    }
+
+    public function getAge(): ?int
+    {
+        return $this->age;
+    }
+
+    public function setAge(?int $age): static
+    {
+        $this->age = $age;
+
+        return $this;
     }
 }

@@ -18,6 +18,7 @@ class Book
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['book:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
@@ -38,7 +39,7 @@ class Book
     private ?Category $category = null;
 
     #[ORM\ManyToOne]
-    #[Groups(['book:read', 'book:write'])]
+    #[Groups(['book:read', 'book:write', 'media_object:read'])]
     private ?MediaObject $picture = null;
 
     public function getId(): ?int

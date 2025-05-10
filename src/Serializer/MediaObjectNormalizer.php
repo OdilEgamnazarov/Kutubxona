@@ -1,40 +1,48 @@
 <?php
-
-declare(strict_types=1);
+// api/src/Serializer/MediaObjectNormalizer.php
 
 namespace App\Serializer;
 
 use App\Entity\MediaObject;
-use Symfony\Component\Serializer\Normalizer\ContextAwareNormalizerInterfase;
-use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
-use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 use Vich\UploaderBundle\Storage\StorageInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
-final class MediaObjectNormalizer implements ContextAwareNormalizerInterfase, NormalizerAwareInterface
+class MediaObjectNormalizer implements NormalizerInterface
 {
-    use NormalizerAwareTrait;
 
-    private const ALREADY_CALLED = 'MEDIA_OBJECT_NORMALIZER_CALLED';
+    private const ALREADY_CALLED = 'MEDIA_OBJECT_NORMALIZER_ALREADY_CALLED';
 
-    public function __construct(private StorageInterface $storage)
-    {
+    public function __construct(
+        #[Autowire(service: 'api_platform.jsonld.normalizer.item')]
+        private readonly NormalizerInterface $normalizer,
+        private readonly StorageInterface $storage
+    ) {
     }
 
-    public function normalize(
-        $object,
-        ?string $format = null,
-        array $context = []
-    ): array|string|int|float|bool|\ArrayObject|null {
+    public function normalize($object, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
+    {
         $context[self::ALREADY_CALLED] = true;
+
         $object->contentUrl = $this->storage->resolveUri($object, 'file');
+
         return $this->normalizer->normalize($object, $format, $context);
     }
 
-    public function supportsNormalization($data, string $format = null, array $context = []): bool
+    public function supportsNormalization($data, ?string $format = null, array $context = []): bool
     {
+
         if (isset($context[self::ALREADY_CALLED])) {
             return false;
         }
+
         return $data instanceof MediaObject;
+    }
+
+    public function getSupportedTypes(?string $format): array
+    {
+        return [
+            MediaObject::class => true,
+        ];
     }
 }
